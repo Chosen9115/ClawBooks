@@ -1,0 +1,15 @@
+option "title" "Broken Ledger"
+option "operating_currency" "USD"
+
+2025-01-01 open Assets:Checking  USD
+2025-01-01 open Expenses:Groceries
+
+; ERROR: Unbalanced transaction — both sides have explicit amounts that don't net to zero
+2025-01-05 * "Store" "Unbalanced purchase"
+  Expenses:Groceries  50.00 USD
+  Assets:Checking  -40.00 USD
+
+; ERROR: Account was never opened
+2025-01-10 * "Landlord" "Rent payment"
+  Expneses:Rnt  1200.00 USD
+  Assets:Checking

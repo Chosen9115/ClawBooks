@@ -1,0 +1,145 @@
+; =============================================================================
+; Small Business Ledger
+; =============================================================================
+;
+; Starter template for small business bookkeeping with beancount.
+; Suitable for sole proprietors, freelancers, and small LLCs.
+;
+; How this file is organized:
+;   1. Options       - Global settings
+;   2. Accounts      - Chart of accounts (open directives)
+;   3. Transactions  - Business transactions in chronological order
+;
+; Important:
+;   - Keep business and personal finances strictly separate
+;   - Save receipts for all business expenses
+;   - Reconcile bank accounts monthly
+;   - Review accounts receivable and payable regularly
+;
+; =============================================================================
+
+; ---------------------------------------------------------------------------
+; Options
+; ---------------------------------------------------------------------------
+
+option "title" "My Business Books"
+option "operating_currency" "USD"
+
+; ---------------------------------------------------------------------------
+; Accounts
+; ---------------------------------------------------------------------------
+
+; Assets
+2024-01-01 open Assets:Bank:Operating         USD
+2024-01-01 open Assets:Bank:Savings           USD
+2024-01-01 open Assets:AccountsReceivable     USD
+2024-01-01 open Assets:PrepaidExpenses        USD
+
+; Liabilities
+2024-01-01 open Liabilities:CreditCard:Business USD
+2024-01-01 open Liabilities:AccountsPayable     USD
+2024-01-01 open Liabilities:SalesTax            USD
+
+; Revenue
+2024-01-01 open Income:Revenue:Services       USD
+2024-01-01 open Income:Revenue:Products       USD
+2024-01-01 open Income:Other:Interest         USD
+
+; Cost of Goods Sold
+2024-01-01 open Expenses:COGS:Materials       USD
+2024-01-01 open Expenses:COGS:Shipping        USD
+
+; Operating Expenses
+2024-01-01 open Expenses:Payroll:Salaries     USD
+2024-01-01 open Expenses:Payroll:Taxes        USD
+2024-01-01 open Expenses:Payroll:Benefits     USD
+2024-01-01 open Expenses:Office:Rent          USD
+2024-01-01 open Expenses:Office:Supplies      USD
+2024-01-01 open Expenses:Office:Internet      USD
+2024-01-01 open Expenses:Office:Phone         USD
+2024-01-01 open Expenses:Professional:Legal   USD
+2024-01-01 open Expenses:Professional:Accounting USD
+2024-01-01 open Expenses:Insurance:General    USD
+2024-01-01 open Expenses:Marketing:Advertising USD
+2024-01-01 open Expenses:Marketing:Website    USD
+2024-01-01 open Expenses:Software:Subscriptions USD
+2024-01-01 open Expenses:Travel:Transportation USD
+2024-01-01 open Expenses:Travel:Lodging       USD
+2024-01-01 open Expenses:Travel:Meals         USD
+2024-01-01 open Expenses:Bank:Fees            USD
+2024-01-01 open Expenses:Tax:Estimated:Federal USD
+2024-01-01 open Expenses:Tax:Estimated:State  USD
+
+; Equity
+2024-01-01 open Equity:Owner-Contributions    USD
+2024-01-01 open Equity:Owner-Draws            USD
+2024-01-01 open Equity:Opening-Balances       USD
+
+; ---------------------------------------------------------------------------
+; Opening Balances
+; ---------------------------------------------------------------------------
+
+2024-01-01 * "Opening Balance" "Initial operating account balance"
+  Assets:Bank:Operating      15000.00 USD
+  Equity:Opening-Balances   -15000.00 USD
+
+2024-01-01 * "Opening Balance" "Initial business savings"
+  Assets:Bank:Savings         5000.00 USD
+  Equity:Opening-Balances    -5000.00 USD
+
+; ---------------------------------------------------------------------------
+; Example Transactions
+; ---------------------------------------------------------------------------
+
+; Sending an invoice (revenue earned, not yet collected)
+2024-01-15 * "Client ABC" "Consulting services - January"
+  Assets:AccountsReceivable   5000.00 USD
+  Income:Revenue:Services    -5000.00 USD
+
+; Receiving payment on an invoice
+2024-01-30 * "Client ABC" "Payment received - Invoice #1001"
+  Assets:Bank:Operating       5000.00 USD
+  Assets:AccountsReceivable  -5000.00 USD
+
+; Paying office rent
+2024-01-01 * "Landlord" "January office rent"
+  Expenses:Office:Rent       1200.00 USD
+  Assets:Bank:Operating     -1200.00 USD
+
+; Buying supplies with business credit card
+2024-01-10 * "Staples" "Printer paper and toner"
+  Expenses:Office:Supplies     89.95 USD
+  Liabilities:CreditCard:Business
+
+; Software subscription
+2024-01-15 * "Adobe" "Creative Cloud monthly subscription"
+  Expenses:Software:Subscriptions  54.99 USD
+  Liabilities:CreditCard:Business
+
+; Paying a contractor (remember: issue 1099-NEC if >= $600/year)
+2024-01-20 * "Jane Designer" "Logo design work"
+  Expenses:Professional:Legal  1500.00 USD
+  Assets:Bank:Operating       -1500.00 USD
+
+; Owner draw (taking money out of the business for personal use)
+2024-01-25 * "Owner" "Monthly owner draw"
+  Equity:Owner-Draws          3000.00 USD
+  Assets:Bank:Operating      -3000.00 USD
+
+; Paying estimated quarterly taxes
+2024-01-15 * "IRS" "Q4 2023 estimated federal tax"
+  Expenses:Tax:Estimated:Federal  2500.00 USD
+  Assets:Bank:Operating          -2500.00 USD
+
+; Credit card payment
+2024-01-28 * "Business Visa" "Credit card payment"
+  Liabilities:CreditCard:Business  144.94 USD
+  Assets:Bank:Operating           -144.94 USD
+
+; Monthly bank fee
+2024-01-31 * "Bank" "Monthly account maintenance fee"
+  Expenses:Bank:Fees     15.00 USD
+  Assets:Bank:Operating -15.00 USD
+
+; Balance assertion
+2024-01-31 balance Assets:Bank:Operating  11640.06 USD

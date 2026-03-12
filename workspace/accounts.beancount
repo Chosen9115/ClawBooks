@@ -1,0 +1,13 @@
+; =============================================================================
+; Accounts
+; =============================================================================
+;
+; Account open directives will be added here.
+; Use the open_account tool or add them manually in the format:
+;
+;   YYYY-MM-DD open Account:Name CURRENCY
+;
+; Example:
+;   2024-01-01 open Assets:Bank:Checking USD
+;
+; =============================================================================

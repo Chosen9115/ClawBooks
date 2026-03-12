@@ -1,0 +1,16 @@
+; =============================================================================
+; ClawBooks - Main Ledger
+; =============================================================================
+;
+; This is the main entry point for your beancount ledger.
+; All other files are included from here.
+;
+; To validate: bean-check main.beancount
+; To query:    bean-query main.beancount "SELECT ..."
+;
+; =============================================================================
+
+option "title" "My Books"
+option "operating_currency" "USD"
+
+include "accounts.beancount"

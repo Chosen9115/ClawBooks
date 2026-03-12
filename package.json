@@ -1,0 +1,50 @@
+{
+  "name": "clawbooks",
+  "version": "0.1.0",
+  "description": "AI Agent Accountant — beancount + Claude + Fava",
+  "type": "module",
+  "bin": {
+    "clawbooks": "./dist/index.js"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsup src/index.ts --format esm --dts",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "vitest run tests/e2e",
+    "check": "tsc --noEmit",
+    "lint": "eslint src/ tests/",
+    "format": "prettier --write 'src/**/*.ts' 'tests/**/*.ts'"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "commander": "^13.1.0",
+    "ink": "^5.1.0",
+    "ink-spinner": "^5.0.0",
+    "ink-text-input": "^6.0.0",
+    "react": "^18.3.1",
+    "yaml": "^2.7.0",
+    "csv-parse": "^5.6.0",
+    "date-fns": "^4.1.0",
+    "chalk": "^5.4.1",
+    "execa": "^9.5.2",
+    "zod": "^3.24.0",
+    "glob": "^11.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@types/react": "^18.3.18",
+    "tsx": "^4.19.0",
+    "tsup": "^8.4.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0",
+    "prettier": "^3.4.0",
+    "eslint": "^9.18.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

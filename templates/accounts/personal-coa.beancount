@@ -1,0 +1,204 @@
+; =============================================================================
+; Personal Chart of Accounts
+; =============================================================================
+;
+; A comprehensive chart of accounts for personal finance tracking.
+; Uncomment or remove accounts as needed for your situation.
+; The open date should be set to when you start tracking (or when the
+; account was actually opened).
+;
+; =============================================================================
+
+; ---------------------------------------------------------------------------
+; Assets - Things You Own
+; ---------------------------------------------------------------------------
+
+; Bank accounts
+2024-01-01 open Assets:Bank:Checking              USD
+2024-01-01 open Assets:Bank:Savings               USD
+2024-01-01 open Assets:Bank:MoneyMarket           USD
+
+; Cash
+2024-01-01 open Assets:Cash                        USD
+
+; Investments
+2024-01-01 open Assets:Investments:Brokerage       USD
+2024-01-01 open Assets:Investments:401k            USD
+2024-01-01 open Assets:Investments:IRA             USD
+2024-01-01 open Assets:Investments:RothIRA         USD
+2024-01-01 open Assets:Investments:HSA             USD
+2024-01-01 open Assets:Investments:529             USD
+
+; Receivables
+2024-01-01 open Assets:Receivables                 USD
+
+; Property (optional, for net worth tracking)
+; 2024-01-01 open Assets:Property:Home             USD
+; 2024-01-01 open Assets:Property:Vehicle          USD
+
+; ---------------------------------------------------------------------------
+; Liabilities - Things You Owe
+; ---------------------------------------------------------------------------
+
+; Credit cards
+2024-01-01 open Liabilities:CreditCard:Visa        USD
+2024-01-01 open Liabilities:CreditCard:Mastercard  USD
+2024-01-01 open Liabilities:CreditCard:Amex        USD
+2024-01-01 open Liabilities:CreditCard:Discover    USD
+
+; Loans
+; 2024-01-01 open Liabilities:Mortgage             USD
+; 2024-01-01 open Liabilities:AutoLoan             USD
+; 2024-01-01 open Liabilities:StudentLoan          USD
+; 2024-01-01 open Liabilities:PersonalLoan         USD
+
+; ---------------------------------------------------------------------------
+; Income - Money Coming In
+; ---------------------------------------------------------------------------
+
+; Employment
+2024-01-01 open Income:Salary:Employer             USD
+2024-01-01 open Income:Salary:Bonus                USD
+
+; Self-employment / side income
+2024-01-01 open Income:Freelance                   USD
+2024-01-01 open Income:SideHustle                  USD
+
+; Investment income
+2024-01-01 open Income:Interest                    USD
+2024-01-01 open Income:Dividends                   USD
+2024-01-01 open Income:CapitalGains                USD
+
+; Other income
+2024-01-01 open Income:Gifts                       USD
+2024-01-01 open Income:Refunds                     USD
+2024-01-01 open Income:Other                       USD
+
+; ---------------------------------------------------------------------------
+; Expenses - Money Going Out
+; ---------------------------------------------------------------------------
+
+; Housing
+2024-01-01 open Expenses:Housing:Rent              USD
+2024-01-01 open Expenses:Housing:Mortgage          USD
+2024-01-01 open Expenses:Housing:PropertyTax       USD
+2024-01-01 open Expenses:Housing:Insurance         USD
+2024-01-01 open Expenses:Housing:Maintenance       USD
+2024-01-01 open Expenses:Housing:Furnishing        USD
+
+; Utilities
+2024-01-01 open Expenses:Utilities:Electric        USD
+2024-01-01 open Expenses:Utilities:Gas             USD
+2024-01-01 open Expenses:Utilities:Water           USD
+2024-01-01 open Expenses:Utilities:Internet        USD
+2024-01-01 open Expenses:Utilities:Phone           USD
+2024-01-01 open Expenses:Utilities:Trash           USD
+
+; Food
+2024-01-01 open Expenses:Food:Groceries            USD
+2024-01-01 open Expenses:Food:Restaurants          USD
+2024-01-01 open Expenses:Food:Coffee               USD
+2024-01-01 open Expenses:Food:Delivery             USD
+2024-01-01 open Expenses:Food:Alcohol              USD
+
+; Transportation
+2024-01-01 open Expenses:Transport:Gas             USD
+2024-01-01 open Expenses:Transport:PublicTransit   USD
+2024-01-01 open Expenses:Transport:Rideshare       USD
+2024-01-01 open Expenses:Transport:Parking         USD
+2024-01-01 open Expenses:Transport:Tolls           USD
+2024-01-01 open Expenses:Transport:CarInsurance    USD
+2024-01-01 open Expenses:Transport:CarMaintenance  USD
+2024-01-01 open Expenses:Transport:CarPayment      USD
+2024-01-01 open Expenses:Transport:Registration    USD
+
+; Health
+2024-01-01 open Expenses:Health:Insurance          USD
+2024-01-01 open Expenses:Health:Doctor             USD
+2024-01-01 open Expenses:Health:Dental             USD
+2024-01-01 open Expenses:Health:Vision             USD
+2024-01-01 open Expenses:Health:Pharmacy           USD
+2024-01-01 open Expenses:Health:Fitness            USD
+2024-01-01 open Expenses:Health:MentalHealth       USD
+
+; Entertainment
+2024-01-01 open Expenses:Entertainment:Streaming   USD
+2024-01-01 open Expenses:Entertainment:Movies      USD
+2024-01-01 open Expenses:Entertainment:Music       USD
+2024-01-01 open Expenses:Entertainment:Games       USD
+2024-01-01 open Expenses:Entertainment:Events      USD
+2024-01-01 open Expenses:Entertainment:Hobbies     USD
+2024-01-01 open Expenses:Entertainment:Books       USD
+
+; Shopping
+2024-01-01 open Expenses:Shopping:Clothing         USD
+2024-01-01 open Expenses:Shopping:Electronics      USD
+2024-01-01 open Expenses:Shopping:Household        USD
+2024-01-01 open Expenses:Shopping:Gifts            USD
+2024-01-01 open Expenses:Shopping:Other            USD
+
+; Personal care
+2024-01-01 open Expenses:PersonalCare:Haircut      USD
+2024-01-01 open Expenses:PersonalCare:Toiletries   USD
+
+; Education
+2024-01-01 open Expenses:Education:Tuition         USD
+2024-01-01 open Expenses:Education:Books           USD
+2024-01-01 open Expenses:Education:Courses         USD
+
+; Subscriptions
+2024-01-01 open Expenses:Subscriptions             USD
+
+; Travel / Vacation
+2024-01-01 open Expenses:Travel:Flights            USD
+2024-01-01 open Expenses:Travel:Hotels             USD
+2024-01-01 open Expenses:Travel:CarRental          USD
+2024-01-01 open Expenses:Travel:Activities         USD
+
+; Pets
+2024-01-01 open Expenses:Pets:Food                 USD
+2024-01-01 open Expenses:Pets:Vet                  USD
+2024-01-01 open Expenses:Pets:Supplies             USD
+
+; Children (uncomment if applicable)
+; 2024-01-01 open Expenses:Children:Childcare      USD
+; 2024-01-01 open Expenses:Children:School         USD
+; 2024-01-01 open Expenses:Children:Activities     USD
+; 2024-01-01 open Expenses:Children:Clothing       USD
+
+; Charitable giving
+2024-01-01 open Expenses:Charity:Donations         USD
+
+; Taxes
+2024-01-01 open Expenses:Tax:Federal               USD
+2024-01-01 open Expenses:Tax:State                 USD
+2024-01-01 open Expenses:Tax:SocialSecurity        USD
+2024-01-01 open Expenses:Tax:Medicare              USD
+2024-01-01 open Expenses:Tax:Property              USD
+2024-01-01 open Expenses:Tax:Estimated:Federal     USD
+2024-01-01 open Expenses:Tax:Estimated:State       USD
+
+; Retirement contributions (payroll deductions)
+2024-01-01 open Expenses:Retirement:401k           USD
+2024-01-01 open Expenses:Retirement:IRA            USD
+2024-01-01 open Expenses:Retirement:HSA            USD
+
+; Insurance (non-health, non-auto, non-home)
+2024-01-01 open Expenses:Insurance:Life            USD
+2024-01-01 open Expenses:Insurance:Umbrella        USD
+
+; Bank and financial fees
+2024-01-01 open Expenses:Fees:Bank                 USD
+2024-01-01 open Expenses:Fees:ATM                  USD
+2024-01-01 open Expenses:Fees:CreditCard           USD
+2024-01-01 open Expenses:Fees:Investment           USD
+
+; Miscellaneous
+2024-01-01 open Expenses:Misc                      USD
+
+; ---------------------------------------------------------------------------
+; Equity
+; ---------------------------------------------------------------------------
+
+2024-01-01 open Equity:Opening-Balances            USD
+2024-01-01 open Equity:Retained-Earnings           USD

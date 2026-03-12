@@ -1,0 +1,238 @@
+; =============================================================================
+; Small Business Chart of Accounts
+; =============================================================================
+;
+; A comprehensive chart of accounts for a small business (sole proprietor,
+; freelancer, or single-member LLC). Adjust the open date to your fiscal
+; year start. Uncomment or remove accounts as needed.
+;
+; =============================================================================
+
+; ---------------------------------------------------------------------------
+; Assets
+; ---------------------------------------------------------------------------
+
+; Bank accounts
+2024-01-01 open Assets:Bank:Operating              USD
+2024-01-01 open Assets:Bank:Savings                USD
+2024-01-01 open Assets:Bank:Payroll                USD
+
+; Receivables
+2024-01-01 open Assets:AccountsReceivable          USD
+2024-01-01 open Assets:AccountsReceivable:Client   USD
+
+; Prepaid expenses
+2024-01-01 open Assets:PrepaidExpenses             USD
+2024-01-01 open Assets:PrepaidExpenses:Insurance   USD
+2024-01-01 open Assets:PrepaidExpenses:Rent        USD
+
+; Inventory (if selling physical goods)
+2024-01-01 open Assets:Inventory                   USD
+2024-01-01 open Assets:Inventory:RawMaterials      USD
+2024-01-01 open Assets:Inventory:FinishedGoods     USD
+
+; Fixed assets
+2024-01-01 open Assets:FixedAssets:Equipment       USD
+2024-01-01 open Assets:FixedAssets:Furniture       USD
+2024-01-01 open Assets:FixedAssets:Computers       USD
+2024-01-01 open Assets:FixedAssets:Vehicles        USD
+
+; Accumulated depreciation (contra asset)
+2024-01-01 open Assets:Depreciation:Equipment      USD
+2024-01-01 open Assets:Depreciation:Furniture      USD
+2024-01-01 open Assets:Depreciation:Computers      USD
+2024-01-01 open Assets:Depreciation:Vehicles       USD
+
+; Deposits
+2024-01-01 open Assets:Deposits:SecurityDeposit    USD
+
+; Petty cash
+2024-01-01 open Assets:Cash:PettyCash              USD
+
+; ---------------------------------------------------------------------------
+; Liabilities
+; ---------------------------------------------------------------------------
+
+; Credit cards
+2024-01-01 open Liabilities:CreditCard:Business    USD
+
+; Payables
+2024-01-01 open Liabilities:AccountsPayable        USD
+
+; Taxes owed
+2024-01-01 open Liabilities:SalesTax               USD
+2024-01-01 open Liabilities:PayrollTax             USD
+2024-01-01 open Liabilities:IncomeTax              USD
+
+; Loans
+; 2024-01-01 open Liabilities:Loan:BankLoan        USD
+; 2024-01-01 open Liabilities:Loan:LineOfCredit    USD
+; 2024-01-01 open Liabilities:Loan:SBA             USD
+
+; Deferred / unearned revenue
+2024-01-01 open Liabilities:UnearnedRevenue        USD
+
+; Payroll liabilities
+2024-01-01 open Liabilities:Payroll:WagesPayable   USD
+2024-01-01 open Liabilities:Payroll:WithholdingFederal USD
+2024-01-01 open Liabilities:Payroll:WithholdingState   USD
+2024-01-01 open Liabilities:Payroll:FICA           USD
+
+; ---------------------------------------------------------------------------
+; Income / Revenue
+; ---------------------------------------------------------------------------
+
+; Revenue
+2024-01-01 open Income:Revenue:Services            USD
+2024-01-01 open Income:Revenue:Products            USD
+2024-01-01 open Income:Revenue:Consulting          USD
+2024-01-01 open Income:Revenue:Subscriptions       USD
+2024-01-01 open Income:Revenue:Licensing           USD
+
+; Other income
+2024-01-01 open Income:Other:Interest              USD
+2024-01-01 open Income:Other:Refunds               USD
+2024-01-01 open Income:Other:Grants                USD
+2024-01-01 open Income:Other:Miscellaneous         USD
+
+; Discounts and returns (contra revenue)
+2024-01-01 open Income:Discounts                   USD
+2024-01-01 open Income:Returns                     USD
+
+; ---------------------------------------------------------------------------
+; Cost of Goods Sold (COGS)
+; ---------------------------------------------------------------------------
+
+2024-01-01 open Expenses:COGS:Materials            USD
+2024-01-01 open Expenses:COGS:Labor                USD
+2024-01-01 open Expenses:COGS:Shipping             USD
+2024-01-01 open Expenses:COGS:Manufacturing        USD
+2024-01-01 open Expenses:COGS:PackagingSupplies    USD
+
+; ---------------------------------------------------------------------------
+; Operating Expenses
+; ---------------------------------------------------------------------------
+
+; Payroll
+2024-01-01 open Expenses:Payroll:Salaries          USD
+2024-01-01 open Expenses:Payroll:Wages             USD
+2024-01-01 open Expenses:Payroll:Bonuses           USD
+2024-01-01 open Expenses:Payroll:Commissions       USD
+2024-01-01 open Expenses:Payroll:Taxes:FICA        USD
+2024-01-01 open Expenses:Payroll:Taxes:FUTA        USD
+2024-01-01 open Expenses:Payroll:Taxes:SUTA        USD
+2024-01-01 open Expenses:Payroll:Benefits:Health   USD
+2024-01-01 open Expenses:Payroll:Benefits:Dental   USD
+2024-01-01 open Expenses:Payroll:Benefits:Vision   USD
+2024-01-01 open Expenses:Payroll:Benefits:Retirement USD
+2024-01-01 open Expenses:Payroll:Benefits:PTO      USD
+2024-01-01 open Expenses:Payroll:WorkersComp       USD
+
+; Contractors
+2024-01-01 open Expenses:Contractors               USD
+
+; Office
+2024-01-01 open Expenses:Office:Rent               USD
+2024-01-01 open Expenses:Office:Supplies           USD
+2024-01-01 open Expenses:Office:Equipment          USD
+2024-01-01 open Expenses:Office:Furniture          USD
+2024-01-01 open Expenses:Office:Maintenance        USD
+2024-01-01 open Expenses:Office:Cleaning           USD
+
+; Utilities
+2024-01-01 open Expenses:Utilities:Electric        USD
+2024-01-01 open Expenses:Utilities:Gas             USD
+2024-01-01 open Expenses:Utilities:Water           USD
+2024-01-01 open Expenses:Utilities:Internet        USD
+2024-01-01 open Expenses:Utilities:Phone           USD
+
+; Technology
+2024-01-01 open Expenses:Technology:Software       USD
+2024-01-01 open Expenses:Technology:Hosting        USD
+2024-01-01 open Expenses:Technology:Domains        USD
+2024-01-01 open Expenses:Technology:SaaS           USD
+2024-01-01 open Expenses:Technology:Hardware        USD
+2024-01-01 open Expenses:Technology:ITSupport      USD
+
+; Professional services
+2024-01-01 open Expenses:Professional:Legal        USD
+2024-01-01 open Expenses:Professional:Accounting   USD
+2024-01-01 open Expenses:Professional:Consulting   USD
+2024-01-01 open Expenses:Professional:Bookkeeping  USD
+
+; Marketing
+2024-01-01 open Expenses:Marketing:Advertising     USD
+2024-01-01 open Expenses:Marketing:SocialMedia     USD
+2024-01-01 open Expenses:Marketing:ContentCreation USD
+2024-01-01 open Expenses:Marketing:SEO             USD
+2024-01-01 open Expenses:Marketing:PrintMaterials  USD
+2024-01-01 open Expenses:Marketing:Events          USD
+2024-01-01 open Expenses:Marketing:Sponsorships    USD
+2024-01-01 open Expenses:Marketing:Website         USD
+
+; Insurance
+2024-01-01 open Expenses:Insurance:General         USD
+2024-01-01 open Expenses:Insurance:Liability       USD
+2024-01-01 open Expenses:Insurance:Property        USD
+2024-01-01 open Expenses:Insurance:Professional    USD
+2024-01-01 open Expenses:Insurance:Cyber           USD
+
+; Travel
+2024-01-01 open Expenses:Travel:Flights            USD
+2024-01-01 open Expenses:Travel:Lodging            USD
+2024-01-01 open Expenses:Travel:Meals              USD
+2024-01-01 open Expenses:Travel:Ground             USD
+2024-01-01 open Expenses:Travel:CarRental          USD
+2024-01-01 open Expenses:Travel:Mileage            USD
+2024-01-01 open Expenses:Travel:Parking            USD
+
+; Bank and financial
+2024-01-01 open Expenses:Bank:Fees                 USD
+2024-01-01 open Expenses:Bank:MerchantFees         USD
+2024-01-01 open Expenses:Bank:PaymentProcessing    USD
+2024-01-01 open Expenses:Bank:WireFees             USD
+2024-01-01 open Expenses:Bank:Interest             USD
+
+; Taxes
+2024-01-01 open Expenses:Tax:Estimated:Federal     USD
+2024-01-01 open Expenses:Tax:Estimated:State       USD
+2024-01-01 open Expenses:Tax:Property              USD
+2024-01-01 open Expenses:Tax:Sales                 USD
+2024-01-01 open Expenses:Tax:Franchise             USD
+
+; Depreciation and amortization
+2024-01-01 open Expenses:Depreciation:Equipment    USD
+2024-01-01 open Expenses:Depreciation:Furniture    USD
+2024-01-01 open Expenses:Depreciation:Computers    USD
+2024-01-01 open Expenses:Depreciation:Vehicles     USD
+2024-01-01 open Expenses:Amortization              USD
+
+; Education and training
+2024-01-01 open Expenses:Education:Training        USD
+2024-01-01 open Expenses:Education:Conferences     USD
+2024-01-01 open Expenses:Education:Books           USD
+2024-01-01 open Expenses:Education:Certifications  USD
+2024-01-01 open Expenses:Education:Memberships     USD
+
+; Meals and entertainment
+2024-01-01 open Expenses:Meals:Business            USD
+2024-01-01 open Expenses:Meals:Team                USD
+2024-01-01 open Expenses:Entertainment:Clients     USD
+
+; Miscellaneous
+2024-01-01 open Expenses:Shipping:Postage          USD
+2024-01-01 open Expenses:Shipping:Courier          USD
+2024-01-01 open Expenses:Donations                 USD
+2024-01-01 open Expenses:Licenses:Business         USD
+2024-01-01 open Expenses:Licenses:Software         USD
+2024-01-01 open Expenses:BadDebt                   USD
+2024-01-01 open Expenses:Misc                      USD
+
+; ---------------------------------------------------------------------------
+; Equity
+; ---------------------------------------------------------------------------
+
+2024-01-01 open Equity:Owner-Contributions         USD
+2024-01-01 open Equity:Owner-Draws                 USD
+2024-01-01 open Equity:Opening-Balances            USD
+2024-01-01 open Equity:Retained-Earnings           USD

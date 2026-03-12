@@ -1,0 +1,113 @@
+; =============================================================================
+; Personal Finance Ledger
+; =============================================================================
+;
+; This is a starter template for personal finance tracking with beancount.
+;
+; How this file is organized:
+;   1. Options     - Global settings for the ledger
+;   2. Accounts    - Open directives for all accounts
+;   3. Transactions - Your financial transactions in chronological order
+;
+; Tips:
+;   - Run `bean-check personal.beancount` to validate this file
+;   - Every transaction must balance (debits = credits)
+;   - Use * for verified transactions and ! for unverified ones
+;   - Keep transactions in chronological order
+;
+; =============================================================================
+
+; ---------------------------------------------------------------------------
+; Options
+; ---------------------------------------------------------------------------
+
+option "title" "Personal Finances"
+option "operating_currency" "USD"
+
+; ---------------------------------------------------------------------------
+; Accounts
+; ---------------------------------------------------------------------------
+
+; Assets - things you own
+2024-01-01 open Assets:Bank:Checking       USD
+2024-01-01 open Assets:Bank:Savings        USD
+2024-01-01 open Assets:Cash                USD
+
+; Liabilities - things you owe
+2024-01-01 open Liabilities:CreditCard:Visa USD
+
+; Income - money coming in
+2024-01-01 open Income:Salary:Employer     USD
+2024-01-01 open Income:Interest            USD
+
+; Expenses - money going out
+2024-01-01 open Expenses:Food:Groceries    USD
+2024-01-01 open Expenses:Food:Restaurants  USD
+2024-01-01 open Expenses:Housing:Rent      USD
+2024-01-01 open Expenses:Housing:Utilities USD
+2024-01-01 open Expenses:Transport:Gas     USD
+2024-01-01 open Expenses:Entertainment     USD
+2024-01-01 open Expenses:Tax:Federal       USD
+2024-01-01 open Expenses:Tax:State         USD
+2024-01-01 open Expenses:Tax:SocialSecurity USD
+2024-01-01 open Expenses:Tax:Medicare      USD
+
+; Equity - for opening balances
+2024-01-01 open Equity:Opening-Balances    USD
+
+; ---------------------------------------------------------------------------
+; Opening Balances
+; ---------------------------------------------------------------------------
+
+2024-01-01 * "Opening Balance" "Initial checking account balance"
+  Assets:Bank:Checking       5000.00 USD
+  Equity:Opening-Balances   -5000.00 USD
+
+2024-01-01 * "Opening Balance" "Initial savings account balance"
+  Assets:Bank:Savings        10000.00 USD
+  Equity:Opening-Balances   -10000.00 USD
+
+2024-01-01 * "Opening Balance" "Credit card balance carried over"
+  Liabilities:CreditCard:Visa  -450.00 USD
+  Equity:Opening-Balances       450.00 USD
+
+; ---------------------------------------------------------------------------
+; Transactions
+; ---------------------------------------------------------------------------
+
+; Receiving a paycheck with tax withholdings
+2024-01-15 * "Employer Inc" "Bi-weekly paycheck"
+  Assets:Bank:Checking        3200.00 USD
+  Expenses:Tax:Federal         680.00 USD
+  Expenses:Tax:State           210.00 USD
+  Expenses:Tax:SocialSecurity  248.00 USD
+  Expenses:Tax:Medicare         58.00 USD
+  Income:Salary:Employer     -4396.00 USD
+
+; Paying rent
+2024-01-01 * "Landlord" "January rent"
+  Expenses:Housing:Rent      1500.00 USD
+  Assets:Bank:Checking      -1500.00 USD
+
+; Grocery shopping
+2024-01-05 * "Whole Foods" "Weekly groceries"
+  Expenses:Food:Groceries     92.47 USD
+  Assets:Bank:Checking       -92.47 USD
+
+; Credit card purchase
+2024-01-08 * "Netflix" "Monthly subscription"
+  Expenses:Entertainment      15.99 USD
+  Liabilities:CreditCard:Visa
+
+; Paying the credit card bill
+2024-01-25 * "Visa" "Credit card payment"
+  Liabilities:CreditCard:Visa  465.99 USD
+  Assets:Bank:Checking         -465.99 USD
+
+; Transfer to savings
+2024-01-30 * "Transfer" "Monthly savings contribution"
+  Assets:Bank:Savings         500.00 USD
+  Assets:Bank:Checking       -500.00 USD
+
+; Balance assertion - verify against your bank statement
+2024-01-31 balance Assets:Bank:Checking  5641.54 USD

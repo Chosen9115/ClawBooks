@@ -1,0 +1,55 @@
+option "title" "Personal Ledger"
+option "operating_currency" "USD"
+
+2025-01-01 open Assets:Checking  USD
+2025-01-01 open Assets:Savings  USD
+2025-01-01 open Expenses:Groceries
+2025-01-01 open Expenses:Rent
+2025-01-01 open Expenses:Dining
+2025-01-01 open Income:Salary
+2025-01-01 open Equity:Opening-Balances
+
+2025-01-01 pad Assets:Checking Equity:Opening-Balances
+2025-01-02 balance Assets:Checking  5000.00 USD
+
+2025-01-05 * "Whole Foods" "Weekly groceries"
+  Expenses:Groceries  87.43 USD
+  Assets:Checking
+
+2025-01-10 * "Landlord LLC" "January rent"
+  Expenses:Rent  1800.00 USD
+  Assets:Checking
+
+2025-01-15 * "Acme Corp" "January salary"
+  Assets:Checking  4500.00 USD
+  Income:Salary
+
+2025-01-18 * "Transfer to savings"
+  Assets:Savings  500.00 USD
+  Assets:Checking
+
+2025-01-22 * "Trader Joe's" "Groceries and snacks"
+  Expenses:Groceries  62.18 USD
+  Assets:Checking
+
+2025-02-01 * "Landlord LLC" "February rent"
+  Expenses:Rent  1800.00 USD
+  Assets:Checking
+
+2025-02-05 * "Sushi Palace" "Dinner with friends" #dining
+  Expenses:Dining  94.50 USD
+  Assets:Checking
+
+2025-02-15 * "Acme Corp" "February salary"
+  Assets:Checking  4500.00 USD
+  Income:Salary
+
+2025-02-28 balance Assets:Checking  9655.89 USD
+
+2025-03-01 * "Whole Foods" "March groceries"
+  Expenses:Groceries  71.25 USD
+  Assets:Checking
+
+2025-03-05 * "Transfer to savings"
+  Assets:Savings  1000.00 USD
+  Assets:Checking
