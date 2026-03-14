@@ -10,10 +10,7 @@
 import { Command } from "commander";
 import chalk from "chalk";
 import { resolve } from "node:path";
-import { loadConfig, initWorkspace, findLedger } from "./utils/config.js";
-import { log } from "./utils/logger.js";
-import { validate } from "./beancount/validator.js";
-import { startFava, stopFava } from "./fava/server.js";
+import { loadConfig, findLedger, validate, log } from "@clawbooks/core";
 import { execa } from "execa";
 
 const program = new Command();
@@ -67,7 +64,7 @@ program
     log.info(`Starting chat in workspace: ${config.workspacePath}`);
 
     // Dynamic import to avoid loading ink/react unless needed
-    const { renderApp } = await import("./cli/app.js");
+    const { renderApp } = await import("./app.js");
 
     renderApp({
       apiKey,
@@ -87,6 +84,7 @@ program
   .description("Initialize a new ClawBooks workspace")
   .option("-p, --path <dir>", "target directory", process.cwd())
   .action(async (template: string | undefined, cmdOpts: { path: string }) => {
+    const { initWorkspace } = await import("@clawbooks/core");
     const targetPath = resolve(cmdOpts.path);
 
     try {
@@ -134,7 +132,7 @@ program
     log.info(`Importing ${filePath} into workspace ${config.workspacePath}`);
 
     // Launch chat mode with the import as the first message
-    const { renderApp } = await import("./cli/app.js");
+    const { renderApp } = await import("./app.js");
 
     renderApp({
       apiKey,
@@ -189,6 +187,8 @@ program
       chalk.cyan("Starting Fava") +
         chalk.dim(` on port ${port}...`)
     );
+
+    const { startFava, stopFava } = await import("./fava/server.js");
 
     let proc;
     try {

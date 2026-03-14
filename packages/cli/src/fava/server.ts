@@ -5,7 +5,7 @@
 import type { ChildProcess } from "node:child_process";
 import { createConnection } from "node:net";
 import { execa, type ResultPromise } from "execa";
-import { log } from "../utils/logger.js";
+import { log } from "@clawbooks/core";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 

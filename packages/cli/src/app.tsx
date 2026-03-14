@@ -7,8 +7,8 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import { render as inkRender, Box, Text, useApp, useInput } from "ink";
 import Spinner from "ink-spinner";
 import TextInput from "ink-text-input";
-import { createAgent, type AgentEvent, type Agent } from "../agent/agent.js";
-import { log } from "../utils/logger.js";
+import { createAgent, log } from "@clawbooks/core";
+import type { AgentEvent, Agent } from "@clawbooks/core";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 

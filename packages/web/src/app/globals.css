@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  /* Core palette */
+  --color-background: #0a0a0f;
+  --color-surface: #12121a;
+  --color-surface-hover: #1a1a26;
+  --color-border: #1e1e2e;
+  --color-border-hover: #2a2a3e;
+
+  /* Text hierarchy */
+  --color-text: #e4e4ef;
+  --color-text-secondary: #8888a0;
+  --color-text-muted: #7878a0;
+
+  /* Aliases for pages using alternate naming */
+  --color-text-primary: #e4e4ef;
+  --color-text-tertiary: #7878a0;
+
+  /* Semantic colors */
+  --color-accent: #6366f1;
+  --color-accent-hover: #818cf8;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #3b82f6;
+
+  /* Badge colors */
+  --color-badge-green: #166534;
+  --color-badge-green-text: #4ade80;
+  --color-badge-yellow: #713f12;
+  --color-badge-yellow-text: #fbbf24;
+  --color-badge-red: #7f1d1d;
+  --color-badge-red-text: #f87171;
+  --color-badge-blue: #1e3a5f;
+  --color-badge-blue-text: #60a5fa;
+  --color-badge-purple: #3b1764;
+  --color-badge-purple-text: #c084fc;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* Focus ring utility — replace focus:outline-none everywhere */
+:focus-visible {
+  outline: none;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-hover);
+}

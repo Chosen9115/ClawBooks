@@ -1,0 +1,30 @@
+import { defineConfig } from "tsup";
+
+export default defineConfig({
+  entry: [
+    "src/index.ts",
+    "src/beancount/index.ts",
+    "src/agent/agent.ts",
+    "src/agent/tools.ts",
+    "src/agent/skills.ts",
+    "src/agent/context.ts",
+    "src/import/csv.ts",
+    "src/import/categorizer.ts",
+    "src/import/dedup.ts",
+    "src/utils/config.ts",
+    "src/utils/logger.ts",
+    "src/utils/dates.ts",
+    "src/types/index.ts",
+    "src/cache/index.ts",
+    "src/cache/watcher.ts",
+    "src/sync/index.ts",
+    "src/invoices/index.ts",
+    "src/receipts/index.ts",
+    "src/email/index.ts",
+  ],
+  format: ["esm"],
+  dts: true,
+  sourcemap: true,
+  clean: true,
+  splitting: false,
+});

@@ -1,0 +1,21 @@
+{
+  "name": "create-clawbooks",
+  "version": "0.1.0",
+  "description": "Create a new ClawBooks workspace",
+  "type": "module",
+  "bin": {
+    "create-clawbooks": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch"
+  },
+  "dependencies": {
+    "chalk": "^5.4.1",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "tsup": "^8.4.0",
+    "typescript": "^5.7.0"
+  }
+}

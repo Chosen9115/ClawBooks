@@ -1,91 +1,114 @@
 # ClawBooks
 
-AI Agent Accountant — beancount + Claude + Fava.
+**AI-powered double-entry accounting** — beancount + Claude + Next.js.
 
-An agentic CLI tool that combines AI with double-entry accounting. Built on **beancount** for correctness and **Fava** for visualization.
+ClawBooks is an AI agent that manages your books using [beancount](https://beancount.github.io/) as the source of truth. Chat with it in the terminal or through a web dashboard — it reads your ledger, imports bank statements, categorizes transactions, and writes valid beancount entries. Every write is validated by `bean-check` before it's accepted.
+
+> **Status:** Work in progress. Core engine and CLI are functional. Web dashboard is under active development.
+
+---
+
+## How It Works
+
+```
+Browser  →  Next.js Dashboard (localhost:3100)  →  @clawbooks/core
+Terminal →  Ink CLI                              →  @clawbooks/core
+                                                        ↓
+                                                  .beancount files (source of truth)
+                                                  bean-check (validates every write)
+                                                  bean-query (BQL queries)
+                                                  Claude API (AI agent)
+```
+
+The core principle: **bean-check is the gatekeeper.** The agent cannot corrupt your books — every write is validated before it's committed.
+
+## Features
+
+- **AI Chat** — ask your accountant questions, get answers grounded in your actual ledger
+- **CSV Import** — import bank/credit card statements with automatic categorization and deduplication
+- **Validation** — every write runs through `bean-check`; broken entries are rejected and retried
+- **BQL Queries** — run beancount queries from the CLI or web UI
+- **Web Dashboard** — Next.js 15 app with charts, account views, and transaction tables
+- **Invoice & Receipt Management** — track invoices and attach receipts
+- **Fava Integration** — launch the Fava web UI directly from the CLI
 
 ## Prerequisites
 
-- **Node.js** 22+
+- **Node.js 22+**
+- **pnpm 9+**
 - **Python 3.8+** with beancount installed (`pip install beancount fava`)
-- **Anthropic API key** (set `ANTHROPIC_API_KEY` environment variable)
+- **Anthropic API key** — set `ANTHROPIC_API_KEY` in your environment
 
-## Install
-
-```bash
-npm install
-```
-
-## Usage
+## Quick Start
 
 ```bash
-# Initialize a new workspace (creates ledger from template)
-npx clawbooks init
+# Clone and install
+git clone https://github.com/Chosen9115/ClawBooks.git
+cd ClawBooks
+pnpm install
 
-# Start interactive chat with your AI accountant
-npx clawbooks chat
+# Build
+pnpm build
 
-# Import a bank CSV file
-npx clawbooks import ./downloads/bank-statement.csv
+# Run the CLI
+pnpm dev:cli
 
-# Launch Fava web UI
-npx clawbooks fava
-
-# Validate your ledger
-npx clawbooks check
-
-# Run a BQL query
-npx clawbooks query "SELECT account, sum(position) WHERE account ~ 'Expenses' GROUP BY account"
+# Run the web dashboard
+pnpm dev:web
 ```
+
+## Monorepo Structure
+
+```
+packages/
+  core/           @clawbooks/core — beancount engine, AI agent, import pipeline
+  cli/            @clawbooks/cli  — terminal interface (Ink + Commander)
+  web/            @clawbooks/web  — Next.js 15 dashboard (localhost:3100)
+  create-clawbooks/               — npx installer (planned)
+```
+
+### `@clawbooks/core`
+
+The shared engine. Handles beancount parsing/writing/validation, the Claude agent loop, CSV import with dedup, invoice/receipt management, and query execution.
+
+### `@clawbooks/cli`
+
+Terminal UI built with [Ink](https://github.com/vadimdemedes/ink) (React for CLIs) and [Commander](https://github.com/tj/commander.js). Provides `clawbooks chat`, `clawbooks import`, `clawbooks check`, and more.
+
+### `@clawbooks/web`
+
+Next.js 15 dashboard with Tailwind CSS, Recharts, and TanStack Table. Calls directly into `@clawbooks/core` via API routes — no separate backend.
 
 ## Development
 
 ```bash
-# Run in dev mode with hot reload
-npm run dev
-
-# Type check
-npm run check
-
-# Run all tests
-npm test
-
-# Run unit tests only
-npm run test:unit
-
-# Run integration tests (requires beancount)
-npm run test:integration
-
-# Build for distribution
-npm run build
+pnpm dev              # Run all packages in dev mode
+pnpm dev:web          # Web dashboard only (localhost:3100)
+pnpm dev:cli          # CLI only
+pnpm build            # Build all packages
+pnpm test             # Run all tests
+pnpm check            # TypeScript type check
 ```
 
-## Architecture
+### Per-package commands
 
+```bash
+pnpm --filter @clawbooks/core test        # Core tests
+pnpm --filter @clawbooks/core test:unit   # Unit tests only
+pnpm --filter @clawbooks/web dev          # Web dev server
+pnpm --filter @clawbooks/cli dev          # CLI dev mode
 ```
-User (CLI) → AI Agent (Claude) → reads/writes → .beancount files
-                 │                                     ↓
-                 │                            Fava (localhost:5000)
-                 └→ bean-check validates every write
-```
 
-The core principle: **bean-check is the gatekeeper**. Every write operation is validated before being accepted. Broken books are worse than no books.
+## Tech Stack
 
-## Project Structure
-
-```
-src/
-  index.ts              — CLI entry point (commander)
-  cli/app.tsx            — Ink chat interface
-  agent/                 — Claude API agent loop + tools
-  beancount/             — Parser, writer, validator, query
-  import/                — CSV importer, categorizer, dedup
-  fava/                  — Fava process management
-  utils/                 — Config, logger, dates
-
-skills/                  — Markdown skill files loaded into agent context
-templates/               — Starter beancount ledger templates
-```
+| Layer | Tech |
+|-------|------|
+| Runtime | Node.js 22, TypeScript, pnpm workspaces, Turborepo |
+| AI | Claude API (`@anthropic-ai/sdk`) |
+| CLI | Ink 5, Commander |
+| Web | Next.js 15, Tailwind CSS, Recharts, TanStack Table, Zustand |
+| Accounting | beancount, Fava, DuckDB (cache) |
+| Testing | Vitest |
 
 ## License
 
