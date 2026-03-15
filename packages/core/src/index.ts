@@ -101,6 +101,14 @@ export {
   parseDate,
 } from "./utils/dates.js";
 export { log } from "./utils/logger.js";
+export {
+  readSettings,
+  writeSettings,
+  getApiKey,
+  saveApiKey,
+  removeApiKey,
+} from "./utils/settings.js";
+export type { Settings } from "./utils/settings.js";
 
 // Types (Zod schemas)
 export {

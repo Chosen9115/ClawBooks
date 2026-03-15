@@ -32,7 +32,13 @@ export function ChatPanel() {
     setToolResultOnLastMessage,
     setStreaming,
     clearMessages,
+    hydrate,
   } = useChatStore();
+
+  // Restore chat from sessionStorage on mount
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
 
   // Cmd+K global shortcut
   useEffect(() => {

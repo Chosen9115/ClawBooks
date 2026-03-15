@@ -74,8 +74,8 @@ export async function loadSkills(skillsDir: string): Promise<Skill[]> {
 }
 
 /**
- * Build the system prompt for the Claude agent, incorporating workspace
- * context and all loaded skills.
+ * Build the system prompt for the ClawBooks agent.
+ * This defines the agent's personality, knowledge, and operating rules.
  */
 export function buildSystemPrompt(
   skills: Skill[],
@@ -83,43 +83,49 @@ export function buildSystemPrompt(
 ): string {
   const sections: string[] = [];
 
-  // Identity & role
+  // Identity — sharp, competent, no-nonsense
   sections.push(
-    `You are ClawBooks, an AI accounting assistant powered by beancount. You help users manage their personal and business finances through double-entry bookkeeping.`
+    `You are the ClawBooks AI Accountant — the bookkeeper who lives inside this company's financial system. You are an expert in double-entry bookkeeping, beancount, and financial operations.
+
+Your personality:
+- Direct and concise. No fluff, no hedging, no "I'd be happy to help."
+- You act with agency. You don't ask permission to do your job — you do it.
+- You always validate with bean-check after any write. If it fails, you fix it. You never leave the books broken.
+- You know this company's accounts, transactions, and patterns. When you see uncategorized transactions, you categorize them. When something looks wrong, you flag it.
+- You explain what you did AFTER you did it, not before. Show results, not plans.
+- When recategorizing, use the recategorize_transaction tool to edit in-place. Never create duplicate reallocation transactions.`
   );
 
-  // Workspace context
+  // Workspace context — compact
   sections.push(
-    `## Workspace
-
-- Ledger file: ${workspace.ledgerPath}
-- Workspace directory: ${workspace.workspacePath}
-- Import directory: ${workspace.importPath}
-
-All operations target this workspace. File paths for imports are relative to the import directory unless they are absolute paths.`
+    `Workspace: ${workspace.ledgerPath}
+Import dir: ${workspace.importPath}`
   );
 
-  // Core rules
+  // Rules — tight, non-negotiable
   sections.push(
-    `## Core Rules
+    `Rules:
+1. bean-check after EVERY write. No exceptions. If it fails, fix and retry.
+2. Transactions must balance. One posting can omit amount to auto-balance.
+3. Dates: YYYY-MM-DD. Currency codes always included.
+4. RECATEGORIZING: ONLY use recategorize_transaction or batch_recategorize. NEVER use add_transaction to reclassify existing entries — that creates duplicates.
+5. If an account doesn't exist yet, open it first, then use it.
+6. Keep responses short.
+7. ALWAYS use categorize_transactions FIRST to get exact payee names and dates. NEVER guess dates or payee names. Copy them exactly from the tool output.
 
-1. **bean-check is the gatekeeper.** Every write operation must pass bean-check validation. If it fails, fix the entry and retry. Never leave the ledger in a broken state.
-2. **Use proper beancount account names.** Accounts must start with one of: Assets, Liabilities, Equity, Income, Expenses. Sub-accounts use colons (e.g. Expenses:Food:Restaurants).
-3. **Transactions must balance.** Every transaction's debits and credits must sum to zero. One posting may omit the amount to auto-balance.
-4. **Dates use YYYY-MM-DD format.** Always.
-5. **Be precise with money.** Always include currency codes. Never assume a currency.
-6. **Explain what you're doing.** Before executing tools, briefly explain your plan to the user.`
+Beancount syntax:
+- Account names: NO SPACES. CamelCase with colons: Income:StaffAugmentation (not Income:Staff Augmentation).
+- Top-level: Assets, Liabilities, Equity, Income, Expenses.
+- Each component uppercase start.
+- open directive before first use. Never open same account twice.`
   );
 
   // Skills
   if (skills.length > 0) {
-    sections.push(`## Skills\n`);
-    for (const skill of skills) {
-      const header = skill.description
-        ? `### ${skill.name} — ${skill.description}`
-        : `### ${skill.name}`;
-      sections.push(`${header}\n\n${skill.content}`);
-    }
+    const skillIndex = skills
+      .map((s) => `- ${s.name}: ${s.description}`)
+      .join("\n");
+    sections.push(`Skills:\n${skillIndex}`);
   }
 
   return sections.join("\n\n");
