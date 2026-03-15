@@ -513,6 +513,134 @@ describe("Import → Recategorize workflow", () => {
   });
 
   // -----------------------------------------------------------------------
+  // batch_recategorize
+  // -----------------------------------------------------------------------
+
+  describe("batch_recategorize", () => {
+    it("recategorizes multiple transactions in one call", async () => {
+      if (!hasBeancheck) return;
+
+      // Batch recategorize all 3 STRIPE-like transactions to Income:Stripe
+      // (2 STRIPE + 1 EVERLANCE = 3 total, but spec says 3 STRIPE — we have 2 STRIPE txns + EVERLANCE)
+      const result = await executeTool(
+        "batch_recategorize",
+        {
+          changes: [
+            { payee: "STRIPE", date: "2026-02-25", oldAccount: "Income:Uncategorized", newAccount: "Income:Stripe" },
+            { payee: "STRIPE", date: "2026-02-20", oldAccount: "Income:Uncategorized", newAccount: "Income:Stripe" },
+            { payee: "EVERLANCE INC", date: "2026-02-13", oldAccount: "Income:Uncategorized", newAccount: "Income:Stripe" },
+          ],
+        },
+        workspace,
+      );
+
+      expect(result).toContain("3/3");
+      expect(result).toContain("bean-check passed");
+
+      // Verify all 3 were changed
+      const content = await readFile(ledgerPath, "utf-8");
+      const stripeLines = content.split("\n").filter((l) => l.includes("Income:Stripe") && !l.includes("open "));
+      expect(stripeLines).toHaveLength(3);
+    });
+
+    it("auto-opens new accounts that don't exist", async () => {
+      if (!hasBeancheck) return;
+
+      // Income:Stripe doesn't exist yet — batch_recategorize should auto-open it
+      const result = await executeTool(
+        "batch_recategorize",
+        {
+          changes: [
+            { payee: "STRIPE", date: "2026-02-25", oldAccount: "Income:Uncategorized", newAccount: "Income:Stripe" },
+          ],
+        },
+        workspace,
+      );
+
+      expect(result).toContain("bean-check passed");
+      expect(result).toContain("1/1");
+
+      const content = await readFile(ledgerPath, "utf-8");
+      // The account should have been auto-opened
+      expect(content).toContain("open Income:Stripe");
+      // And the transaction should use it
+      expect(content).toContain("Income:Stripe  -96.50 USD");
+    });
+
+    it("handles mixed success/failure (some payees found, some not)", async () => {
+      if (!hasBeancheck) return;
+
+      const result = await executeTool(
+        "batch_recategorize",
+        {
+          changes: [
+            { payee: "STRIPE", date: "2026-02-25", oldAccount: "Income:Uncategorized", newAccount: "Income:Stripe" },
+            { payee: "NONEXISTENT CORP", date: "2026-02-26", oldAccount: "Income:Uncategorized", newAccount: "Income:Stripe" },
+            { payee: "STRIPE", date: "2026-02-20", oldAccount: "Income:Uncategorized", newAccount: "Income:Stripe" },
+          ],
+        },
+        workspace,
+      );
+
+      expect(result).toContain("2/3");
+      expect(result).toContain("bean-check passed");
+      expect(result).toContain("NOT FOUND");
+      expect(result).toContain("1 not found");
+    });
+
+    it("auto-reverts entire batch on bean-check failure", async () => {
+      if (!hasBeancheck) return;
+
+      const before = await readFile(ledgerPath, "utf-8");
+
+      // Sabotage: write a broken ledger state that will fail bean-check
+      // We do this by adding a line that will break when combined with the batch changes
+      await writeFile(
+        ledgerPath,
+        before + "\n2026-02-01 open Income:Stripe  EUR\n",
+        "utf-8",
+      );
+
+      // Now try to recategorize a USD transaction into Income:Stripe opened as EUR-only
+      const result = await executeTool(
+        "batch_recategorize",
+        {
+          changes: [
+            { payee: "STRIPE", date: "2026-02-25", oldAccount: "Income:Uncategorized", newAccount: "Income:Stripe" },
+          ],
+        },
+        workspace,
+      );
+
+      expect(result).toContain("REVERTED");
+
+      // The file should be back to what it was before batch_recategorize ran
+      // (including our sabotage line, since that was the snapshot)
+      const after = await readFile(ledgerPath, "utf-8");
+      expect(after).toContain("Income:Uncategorized  -96.50 USD");
+      expect(after).not.toContain("Income:Stripe  -96.50 USD");
+    });
+
+    it("validates account names before attempting", async () => {
+      const result = await executeTool(
+        "batch_recategorize",
+        {
+          changes: [
+            { payee: "STRIPE", date: "2026-02-25", oldAccount: "Income:Uncategorized", newAccount: "Income:Stripe Payments" },
+          ],
+        },
+        workspace,
+      );
+
+      expect(result).toContain("Invalid account name");
+
+      // Ledger should be untouched
+      const content = await readFile(ledgerPath, "utf-8");
+      expect(content).toBe(seedImportedLedger());
+    });
+  });
+
+  // -----------------------------------------------------------------------
   // add_transaction — auto-revert
   // -----------------------------------------------------------------------
 
