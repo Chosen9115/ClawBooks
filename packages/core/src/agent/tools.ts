@@ -622,7 +622,6 @@ async function handleCategorizeTransactions(
 ): Promise<string> {
   const { extractTransactions } = await import("../beancount/parser.js");
   const { readFile } = await import("node:fs/promises");
-  const { query } = await import("../beancount/query.js");
 
   try {
     const limit = (input.limit as number) ?? 50;
@@ -641,14 +640,22 @@ async function handleCategorizeTransactions(
       return "No uncategorized transactions found in the ledger. All transactions are already categorized.";
     }
 
-    // Get existing accounts for context
-    const accountsResult = await query(
-      workspace.ledgerPath,
-      "SELECT DISTINCT account WHERE account != 'Expenses:Uncategorized' AND account != 'Income:Uncategorized' ORDER BY account",
-    );
-    const existingAccounts = accountsResult.rows.map(
-      (r) => r.account ?? r[accountsResult.columns[0]],
-    );
+    // Get existing accounts from all transactions (no bean-query dependency)
+    const accountSet = new Set<string>();
+    for (const txn of allTxns) {
+      for (const p of txn.postings) {
+        if (p.account !== "Expenses:Uncategorized" && p.account !== "Income:Uncategorized") {
+          accountSet.add(p.account);
+        }
+      }
+    }
+    // Also extract from open directives in the file
+    for (const match of ledgerContent.matchAll(/^\d{4}-\d{2}-\d{2}\s+open\s+(\S+)/gm)) {
+      if (match[1] !== "Expenses:Uncategorized" && match[1] !== "Income:Uncategorized") {
+        accountSet.add(match[1]);
+      }
+    }
+    const existingAccounts = [...accountSet].sort();
 
     const batch = uncategorized.slice(0, limit);
 

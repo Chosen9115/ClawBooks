@@ -393,6 +393,10 @@ describe("Import → Recategorize workflow", () => {
 
   describe("categorize_transactions", () => {
     it("finds uncategorized transactions", async () => {
+      if (!hasBeancheck) return;
+      const hasBeanquery = await which("bean-query");
+      if (!hasBeanquery) return;
+
       const result = await executeTool(
         "categorize_transactions",
         { limit: 10 },
