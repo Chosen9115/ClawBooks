@@ -1,13 +1,17 @@
-import Anthropic from "@anthropic-ai/sdk";
-
-type MessageParam = Anthropic.MessageParam;
-type ContentBlockParam = Anthropic.ContentBlockParam;
-type ToolResultBlockParam = Anthropic.ToolResultBlockParam;
 import { TOOLS, executeTool, type WorkspaceConfig } from "./tools.js";
 import { loadSkills, buildSystemPrompt } from "./skills.js";
+import {
+  createAnthropicProvider,
+  createOpenAIProvider,
+  type LLMProvider,
+  type ProviderMessage,
+  type ToolDefinition,
+} from "./providers/index.js";
+import { shouldCompress, compressMessages } from "./context-compressor.js";
 
 export type AgentConfig = {
   apiKey: string;
+  provider?: "anthropic" | "openai";
   model?: string;
   workspace: WorkspaceConfig;
   skillsDir: string;
@@ -19,130 +23,130 @@ export type AgentEvent =
   | { type: "tool_result"; content: string; toolName: string }
   | { type: "error"; content: string; toolName?: undefined };
 
-const DEFAULT_MODEL = "claude-sonnet-4-20250514";
+const DEFAULT_MODELS: Record<string, string> = {
+  anthropic: "claude-sonnet-4-20250514",
+  openai: "gpt-4o-mini",
+};
 const MAX_TOOL_ROUNDS = 25;
+
+// Context compression thresholds (in estimated tokens)
+const CONTEXT_LIMITS: Record<string, number> = {
+  anthropic: 80_000,  // ~50% of Claude's 200k context
+  openai: 12_000,     // conservative for low-tier OpenAI plans
+};
 
 export type Agent = {
   chat(message: string): AsyncGenerator<AgentEvent>;
-  getMessages(): MessageParam[];
+  getMessages(): ProviderMessage[];
   resetMessages(): void;
+  /** Pre-seed conversation history (for restoring context across requests). */
+  seedHistory(history: Array<{ role: "user" | "assistant"; content: string }>): void;
 };
 
+/** Convert Anthropic-style tool definitions to provider-agnostic format. */
+function convertTools(): ToolDefinition[] {
+  return TOOLS.map((t) => ({
+    name: t.name,
+    description: t.description ?? "",
+    inputSchema: t.input_schema as Record<string, unknown>,
+  }));
+}
+
 /**
- * Create an agent instance configured with the Claude API, tools, and skills.
+ * Create an agent instance configured with an LLM provider, tools, and skills.
  */
 export async function createAgent(config: AgentConfig): Promise<Agent> {
-  const client = new Anthropic({ apiKey: config.apiKey });
-  const model = config.model ?? DEFAULT_MODEL;
+  const providerName = config.provider ?? "anthropic";
+  const model = config.model ?? DEFAULT_MODELS[providerName];
+
+  // Create the appropriate LLM provider
+  let provider: LLMProvider;
+  if (providerName === "openai") {
+    provider = createOpenAIProvider({ apiKey: config.apiKey, model });
+  } else {
+    provider = createAnthropicProvider({ apiKey: config.apiKey, model });
+  }
 
   // Load skills and build system prompt
   const skills = await loadSkills(config.skillsDir);
   const systemPrompt = buildSystemPrompt(skills, config.workspace);
 
-  // Conversation history
-  const messages: MessageParam[] = [];
+  const tools = convertTools();
+  let messages: ProviderMessage[] = [];
+
+  const contextLimit = CONTEXT_LIMITS[providerName] ?? 80_000;
 
   async function* chat(userMessage: string): AsyncGenerator<AgentEvent> {
-    // Add user message to history
     messages.push({ role: "user", content: userMessage });
+
+    // Compress context if it's getting too large (Hermes-style)
+    if (shouldCompress(messages, contextLimit)) {
+      messages = compressMessages(messages);
+    }
 
     let toolRounds = 0;
 
     while (toolRounds < MAX_TOOL_ROUNDS) {
       toolRounds++;
 
-      // Call Claude with streaming
-      const stream = client.messages.stream({
-        model,
-        max_tokens: 4096,
+      // Stream from the provider — it appends the assistant message to history
+      let hasToolCalls = false;
+
+      for await (const event of provider.stream({
         system: systemPrompt,
-        tools: TOOLS,
+        tools,
         messages,
-      });
+      })) {
+        if (event.type === "text_delta") {
+          yield { type: "text", content: event.text };
+        } else if (event.type === "tool_calls") {
+          hasToolCalls = true;
 
-      // Collect the full response while streaming text to the caller
-      let currentText = "";
-      const toolUseBlocks: Array<{
-        id: string;
-        name: string;
-        input: Record<string, unknown>;
-      }> = [];
+          // Execute each tool call
+          const results = [];
+          for (const toolCall of event.toolCalls) {
+            yield {
+              type: "tool_call",
+              content: JSON.stringify(toolCall.input),
+              toolName: toolCall.name,
+            };
 
-      // Stream text delta events
-      for await (const event of stream) {
-        if (
-          event.type === "content_block_delta" &&
-          event.delta.type === "text_delta"
-        ) {
-          currentText += event.delta.text;
-          yield { type: "text", content: event.delta.text };
+            let result: string;
+            try {
+              result = await executeTool(
+                toolCall.name,
+                toolCall.input,
+                config.workspace,
+              );
+            } catch (err) {
+              result = `Tool execution error: ${err instanceof Error ? err.message : String(err)}`;
+            }
+
+            yield {
+              type: "tool_result",
+              content: result,
+              toolName: toolCall.name,
+            };
+
+            results.push({ toolCallId: toolCall.id, content: result });
+          }
+
+          // Add tool results to history and loop for the next response
+          messages.push({ role: "tool_results", results });
+
+          // Check for compression after tool results (they can be large)
+          if (shouldCompress(messages, contextLimit)) {
+            messages = compressMessages(messages);
+          }
         }
       }
 
-      // Get the final message to inspect tool use blocks
-      const finalMessage = await stream.finalMessage();
-
-      // Extract tool_use blocks from the response
-      for (const block of finalMessage.content) {
-        if (block.type === "tool_use") {
-          toolUseBlocks.push({
-            id: block.id,
-            name: block.name,
-            input: block.input as Record<string, unknown>,
-          });
-        }
-      }
-
-      // Add assistant response to conversation history
-      messages.push({ role: "assistant", content: finalMessage.content });
-
-      // If no tool calls, the conversation turn is complete
-      if (toolUseBlocks.length === 0) {
+      // If no tool calls were made, the turn is complete
+      if (!hasToolCalls) {
         return;
       }
-
-      // Execute each tool call and collect results
-      const toolResults: ToolResultBlockParam[] = [];
-
-      for (const toolCall of toolUseBlocks) {
-        yield {
-          type: "tool_call",
-          content: JSON.stringify(toolCall.input),
-          toolName: toolCall.name,
-        };
-
-        let result: string;
-        try {
-          result = await executeTool(
-            toolCall.name,
-            toolCall.input,
-            config.workspace
-          );
-        } catch (err) {
-          result = `Tool execution error: ${err instanceof Error ? err.message : String(err)}`;
-        }
-
-        yield {
-          type: "tool_result",
-          content: result,
-          toolName: toolCall.name,
-        };
-
-        toolResults.push({
-          type: "tool_result",
-          tool_use_id: toolCall.id,
-          content: result,
-        });
-      }
-
-      // Add tool results as a user message and loop back for Claude's next response
-      messages.push({
-        role: "user",
-        content: toolResults as ContentBlockParam[],
-      });
     }
 
-    // If we hit the max rounds, yield an error
     yield {
       type: "error",
       content: `Agent reached maximum tool-use rounds (${MAX_TOOL_ROUNDS}). Stopping to prevent infinite loops.`,
@@ -153,7 +157,18 @@ export async function createAgent(config: AgentConfig): Promise<Agent> {
     chat,
     getMessages: () => [...messages],
     resetMessages: () => {
-      messages.length = 0;
+      messages = [];
+    },
+    seedHistory(history) {
+      for (const msg of history) {
+        if (msg.content) {
+          messages.push({ role: msg.role, content: msg.content });
+        }
+      }
+      // Compress seeded history if it's already too large
+      if (shouldCompress(messages, contextLimit)) {
+        messages = compressMessages(messages);
+      }
     },
   };
 }

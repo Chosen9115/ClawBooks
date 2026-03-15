@@ -66,6 +66,13 @@ export const BANK_PROFILES: Record<string, BankProfile> = {
     debitColumn: "Debit",
     dateFormat: "YYYY-MM-DD",
   },
+  brex: {
+    name: "Brex",
+    dateColumn: "Date",
+    descriptionColumn: "To/From",
+    amountColumn: "Amount",
+    dateFormat: "MM/DD/YYYY",
+  },
   generic: {
     name: "Generic",
     dateColumn: "Date",
@@ -97,6 +104,10 @@ const HEADER_SIGNATURES: { headers: string[]; profileKey: string }[] = [
   {
     headers: ["Transaction Date", "Posted Date", "Card No.", "Description", "Category", "Debit", "Credit"],
     profileKey: "capitalone",
+  },
+  {
+    headers: ["Date", "To/From", "Amount", "Balance", "Memo", "Status"],
+    profileKey: "brex",
   },
 ];
 
@@ -192,7 +203,15 @@ export async function detectBankFormat(filePath: string): Promise<BankProfile | 
   const headers = await readHeaders(filePath);
   const headerSet = new Set(headers.map((h) => h.toLowerCase().trim()));
   if (headerSet.has("date") && headerSet.has("amount")) {
-    return { ...BANK_PROFILES.generic };
+    // Try to find the best description column
+    const descCandidates = ["description", "memo", "to/from", "name", "payee", "narration", "details", "transaction description"];
+    const descColumn = descCandidates.find((c) => headerSet.has(c));
+    return {
+      ...BANK_PROFILES.generic,
+      descriptionColumn: descColumn
+        ? headers.find((h) => h.toLowerCase().trim() === descColumn) ?? "Description"
+        : "Description",
+    };
   }
 
   return null;

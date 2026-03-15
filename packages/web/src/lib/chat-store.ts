@@ -22,14 +22,41 @@ interface ChatState {
   setToolResultOnLastMessage: (name: string, result: string) => void;
   setStreaming: (streaming: boolean) => void;
   clearMessages: () => void;
+  hydrate: () => void;
 }
 
-export const useChatStore = create<ChatState>((set) => ({
+const STORAGE_KEY = "clawbooks-chat";
+
+function persist(messages: ChatMessage[]) {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+  } catch {
+    // Storage full or unavailable — silently ignore
+  }
+}
+
+export const useChatStore = create<ChatState>((set, get) => ({
   messages: [],
   isStreaming: false,
 
+  hydrate: () => {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const messages = JSON.parse(raw) as ChatMessage[];
+        set({ messages });
+      }
+    } catch {
+      // Ignore parse errors
+    }
+  },
+
   addMessage: (msg) =>
-    set((state) => ({ messages: [...state.messages, msg] })),
+    set((state) => {
+      const messages = [...state.messages, msg];
+      persist(messages);
+      return { messages };
+    }),
 
   updateLastMessage: (content) =>
     set((state) => {
@@ -38,6 +65,7 @@ export const useChatStore = create<ChatState>((set) => ({
       if (last) {
         msgs[msgs.length - 1] = { ...last, content };
       }
+      persist(msgs);
       return { messages: msgs };
     }),
 
@@ -48,6 +76,7 @@ export const useChatStore = create<ChatState>((set) => ({
       if (last) {
         msgs[msgs.length - 1] = { ...last, content: last.content + text };
       }
+      // Persist on every append would be too frequent — persist after streaming ends
       return { messages: msgs };
     }),
 
@@ -68,7 +97,6 @@ export const useChatStore = create<ChatState>((set) => ({
       const last = msgs[msgs.length - 1];
       if (last?.toolCalls) {
         const toolCalls = [...last.toolCalls];
-        // Find the last tool call with this name that has no result yet
         for (let i = toolCalls.length - 1; i >= 0; i--) {
           if (toolCalls[i].name === name && !toolCalls[i].result) {
             toolCalls[i] = { ...toolCalls[i], result };
@@ -80,7 +108,16 @@ export const useChatStore = create<ChatState>((set) => ({
       return { messages: msgs };
     }),
 
-  setStreaming: (streaming) => set({ isStreaming: streaming }),
+  setStreaming: (streaming) => {
+    set({ isStreaming: streaming });
+    // Persist when streaming ends (batch save)
+    if (!streaming) {
+      persist(get().messages);
+    }
+  },
 
-  clearMessages: () => set({ messages: [] }),
+  clearMessages: () => {
+    sessionStorage.removeItem(STORAGE_KEY);
+    set({ messages: [] });
+  },
 }));

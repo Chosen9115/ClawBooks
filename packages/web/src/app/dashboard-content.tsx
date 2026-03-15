@@ -139,9 +139,16 @@ export function DashboardContent() {
               </thead>
               <tbody>
                 {transactions.map((txn, i) => {
-                  const posting = txn.postings.find(
-                    (p) => p.amount !== undefined,
+                  // Show amount from cash-flow perspective (bank account's view)
+                  const bankPosting = txn.postings.find(
+                    (p) => p.account.startsWith("Assets:") || p.account.startsWith("Liabilities:"),
                   );
+                  const categoryPosting = txn.postings.find(
+                    (p) => p.account.startsWith("Expenses:") || p.account.startsWith("Income:"),
+                  );
+                  const displayAmount = bankPosting?.amount
+                    ?? (categoryPosting?.amount !== undefined ? -categoryPosting.amount : undefined);
+                  const displayCurrency = bankPosting?.currency ?? categoryPosting?.currency;
                   return (
                     <tr
                       key={i}
@@ -161,8 +168,8 @@ export function DashboardContent() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <AmountCell
-                          amount={posting?.amount}
-                          currency={posting?.currency}
+                          amount={displayAmount}
+                          currency={displayCurrency}
                         />
                       </td>
                     </tr>

@@ -4,6 +4,7 @@ import {
   saveReceipt,
   deleteReceipt,
   extractReceiptData,
+  getApiKey,
 } from "@clawbooks/core";
 import { getWorkspacePath } from "@/lib/workspace";
 import { writeFile, mkdir } from "node:fs/promises";
@@ -45,7 +46,8 @@ export async function POST(request: Request) {
       await writeFile(filePath, buffer);
 
       // Run OCR if API key is available
-      const apiKey = process.env.ANTHROPIC_API_KEY;
+      const settingsPath = join(workspace, ".clawbooks", "settings.yaml");
+      const apiKey = await getApiKey(settingsPath, "anthropic");
       let ocrResult = null;
       if (apiKey) {
         try {

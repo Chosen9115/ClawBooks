@@ -1,10 +1,27 @@
 import { NextRequest } from "next/server";
-import { createAgent } from "@clawbooks/core";
+import { createAgent, getApiKey } from "@clawbooks/core";
 import { join } from "node:path";
 import { getWorkspacePath, getLedgerPath } from "@/lib/workspace";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/**
+ * Resolve which AI provider & API key to use.
+ * Priority: Anthropic (env → settings) > OpenAI (env → settings)
+ */
+async function resolveProvider(settingsPath: string): Promise<{
+  provider: "anthropic" | "openai";
+  apiKey: string;
+} | null> {
+  const anthropicKey = await getApiKey(settingsPath, "anthropic");
+  if (anthropicKey) return { provider: "anthropic", apiKey: anthropicKey };
+
+  const openaiKey = await getApiKey(settingsPath, "openai");
+  if (openaiKey) return { provider: "openai", apiKey: openaiKey };
+
+  return null;
+}
 
 export async function POST(request: NextRequest) {
   const { message, history } = (await request.json()) as {
@@ -19,18 +36,18 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
+  const workspace = getWorkspacePath();
+  const settingsPath = join(workspace, ".clawbooks", "settings.yaml");
+
+  const resolved = await resolveProvider(settingsPath);
+  if (!resolved) {
     return new Response(
-      JSON.stringify({ error: "ANTHROPIC_API_KEY not set" }),
+      JSON.stringify({ error: "No API key configured. Add one in Settings." }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }
 
-  const workspace = getWorkspacePath();
   const ledgerPath = getLedgerPath();
-
-  // Skills directory — check workspace first, then monorepo location
   const skillsDir = join(workspace, "skills");
 
   const encoder = new TextEncoder();
@@ -38,7 +55,8 @@ export async function POST(request: NextRequest) {
     async start(controller) {
       try {
         const agent = await createAgent({
-          apiKey,
+          apiKey: resolved.apiKey,
+          provider: resolved.provider,
           workspace: {
             ledgerPath,
             workspacePath: workspace,
@@ -47,17 +65,9 @@ export async function POST(request: NextRequest) {
           skillsDir,
         });
 
-        // Replay history by feeding previous turns to the agent
+        // Seed conversation history so the agent has context from prior turns
         if (history?.length) {
-          for (const msg of history) {
-            if (msg.role === "user") {
-              // Consume the generator fully to replay the turn
-              // We skip replaying — instead we just send the latest message.
-              // The agent manages its own message history, so replaying would
-              // require re-running Claude calls. Instead, we treat each request
-              // as a fresh conversation with context provided in the message.
-            }
-          }
+          agent.seedHistory(history);
         }
 
         for await (const event of agent.chat(message)) {

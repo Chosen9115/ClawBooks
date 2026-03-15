@@ -205,11 +205,68 @@ export const TOOLS: Tool[] = [
   {
     name: "categorize_transactions",
     description:
-      "Categorize uncategorized imported transactions that are currently staged. Uses AI to suggest appropriate expense/income accounts.",
+      "Find and recategorize transactions in the ledger that are currently assigned to Uncategorized accounts (Expenses:Uncategorized or Income:Uncategorized). Returns suggested account assignments based on the transaction descriptions and existing accounts.",
     input_schema: {
       type: "object" as const,
-      properties: {},
+      properties: {
+        limit: {
+          type: "number",
+          description: "Maximum number of uncategorized transactions to process. Defaults to 50.",
+        },
+      },
       required: [],
+    },
+  },
+  {
+    name: "recategorize_transaction",
+    description:
+      "Change the account of an existing transaction in the ledger. Use this to recategorize imported transactions from Uncategorized accounts to proper accounts. Edits the transaction in-place rather than creating a new one.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        payee: {
+          type: "string",
+          description: "Payee name to match (exact match)",
+        },
+        date: {
+          type: "string",
+          description: "Transaction date to match (YYYY-MM-DD)",
+        },
+        oldAccount: {
+          type: "string",
+          description: "Current account to replace (e.g. Expenses:Uncategorized)",
+        },
+        newAccount: {
+          type: "string",
+          description: "New account to assign (e.g. Expenses:Legal:Services)",
+        },
+      },
+      required: ["payee", "date", "oldAccount", "newAccount"],
+    },
+  },
+  {
+    name: "batch_recategorize",
+    description:
+      "Recategorize multiple transactions at once. More efficient than calling recategorize_transaction multiple times. Opens new accounts automatically if needed.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        changes: {
+          type: "array",
+          description: "Array of recategorization changes",
+          items: {
+            type: "object",
+            properties: {
+              payee: { type: "string", description: "Exact payee name (case-insensitive)" },
+              date: { type: "string", description: "Transaction date YYYY-MM-DD" },
+              oldAccount: { type: "string", description: "Current account" },
+              newAccount: { type: "string", description: "New account (CamelCase, no spaces)" },
+            },
+            required: ["payee", "date", "oldAccount", "newAccount"],
+          },
+        },
+      },
+      required: ["changes"],
     },
   },
   {
@@ -261,7 +318,11 @@ export async function executeTool(
     case "add_balance_assertion":
       return await handleAddBalanceAssertion(input, workspace);
     case "categorize_transactions":
-      return await handleCategorizeTransactions(workspace);
+      return await handleCategorizeTransactions(input, workspace);
+    case "recategorize_transaction":
+      return await handleRecategorizeTransaction(input, workspace);
+    case "batch_recategorize":
+      return await handleBatchRecategorize(input, workspace);
     case "get_income_statement":
       return await handleGetIncomeStatement(input, workspace);
     default:
@@ -272,6 +333,17 @@ export async function executeTool(
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/**
+ * Snapshot the ledger before a write, validate after, auto-revert on failure.
+ * Returns null if validation passed, or an error message if reverted.
+ */
+async function validateOrRevert(ledgerPath: string): Promise<string | null> {
+  const { validate } = await import("../beancount/validator.js");
+  const validation = await validate(ledgerPath);
+  if (validation.valid) return null;
+  return formatErrors(validation.errors).slice(0, 300);
+}
 
 /** Format a QueryResult as a human-readable string for Claude. */
 function formatQueryResult(result: { columns: string[]; rows: Record<string, string>[]; raw: string }): string {
@@ -296,6 +368,7 @@ async function handleAddTransaction(
 ): Promise<string> {
   const { formatTransaction, appendToLedger } = await import("../beancount/writer.js");
   const { validate } = await import("../beancount/validator.js");
+  const { readFile, writeFile } = await import("node:fs/promises");
 
   const date = input.date as string;
   const payee = input.payee as string;
@@ -309,6 +382,9 @@ async function handleAddTransaction(
   const links = (input.links as string[] | undefined) ?? [];
 
   try {
+    // Snapshot before write
+    const snapshot = await readFile(workspace.ledgerPath, "utf-8");
+
     const entry = formatTransaction({
       date,
       payee,
@@ -321,10 +397,12 @@ async function handleAddTransaction(
 
     const validation = await validate(workspace.ledgerPath);
     if (!validation.valid) {
-      return `Transaction written but bean-check found errors:\n${formatErrors(validation.errors)}`;
+      // Auto-revert
+      await writeFile(workspace.ledgerPath, snapshot, "utf-8");
+      return `REVERTED: bean-check failed. ${formatErrors(validation.errors).slice(0, 300)}`;
     }
 
-    return `Transaction added successfully: ${date} "${payee}" "${narration}" with ${postings.length} postings.`;
+    return `Transaction added: ${date} "${payee}" "${narration}" (${postings.length} postings). bean-check passed.`;
   } catch (err) {
     return `Error adding transaction: ${err instanceof Error ? err.message : String(err)}`;
   }
@@ -413,16 +491,64 @@ async function handleOpenAccount(
   const date = (input.date as string) ?? new Date().toISOString().slice(0, 10);
   const currencies = input.currencies as string[] | undefined;
 
+  // Validate account name syntax before writing
+  const VALID_ACCOUNT_RE = /^(Assets|Liabilities|Equity|Income|Expenses)(:[A-Z][A-Za-z0-9-]*)+$/;
+  if (!VALID_ACCOUNT_RE.test(account)) {
+    return `Invalid account name "${account}". Beancount accounts must: start with Assets/Liabilities/Equity/Income/Expenses, use colons as separators, each component starts uppercase, NO SPACES. Example: Income:PartnershipServices`;
+  }
+
   try {
-    const directive = formatOpenAccount(account, date, currencies);
-    await appendToLedger(workspace.ledgerPath, directive);
+    const { readFile, writeFile } = await import("node:fs/promises");
+    const snapshot = await readFile(workspace.ledgerPath, "utf-8");
+
+    // If no date provided, use the earliest open date in the ledger
+    // so the new account is active for all existing transactions.
+    let openDate = date;
+    if (!(input.date as string)) {
+      const earlyMatch = snapshot.match(/^(\d{4}-\d{2}-\d{2})\s+open\s/m);
+      if (earlyMatch) {
+        openDate = earlyMatch[1];
+      }
+    }
+
+    // Check if account already exists — if so, check if date needs fixing
+    const existingMatch = snapshot.match(new RegExp(`^(\\d{4}-\\d{2}-\\d{2})\\s+open\\s+${account.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, "m"));
+    if (existingMatch) {
+      const existingDate = existingMatch[1];
+      if (existingDate > openDate) {
+        // Account exists but opened too late — fix the date
+        const fixed = snapshot.replace(existingMatch[0], `${openDate} open ${account}`);
+        await writeFile(workspace.ledgerPath, fixed, "utf-8");
+        const validation = await validate(workspace.ledgerPath);
+        if (!validation.valid) {
+          await writeFile(workspace.ledgerPath, snapshot, "utf-8");
+          return `REVERTED: couldn't fix open date for ${account}. ${formatErrors(validation.errors).slice(0, 300)}`;
+        }
+        return `Account ${account} open date updated: ${existingDate} → ${openDate}. bean-check passed.`;
+      }
+      return `Account ${account} is already open (${existingDate}).`;
+    }
+
+    // Insert open directive BEFORE the first transaction (not at the end).
+    const directive = formatOpenAccount(account, openDate, currencies);
+    const lines = snapshot.split("\n");
+    let insertIdx = lines.length;
+    for (let i = 0; i < lines.length; i++) {
+      if (/^\d{4}-\d{2}-\d{2}\s+\*/.test(lines[i])) {
+        insertIdx = i;
+        break;
+      }
+    }
+    lines.splice(insertIdx, 0, directive, "");
+    await writeFile(workspace.ledgerPath, lines.join("\n"), "utf-8");
 
     const validation = await validate(workspace.ledgerPath);
     if (!validation.valid) {
-      return `Account directive written but bean-check found errors:\n${formatErrors(validation.errors)}`;
+      await writeFile(workspace.ledgerPath, snapshot, "utf-8");
+      return `REVERTED: bean-check failed after opening ${account}. ${formatErrors(validation.errors).slice(0, 300)}`;
     }
 
-    return `Account opened: ${account} (${date})`;
+    return `Account opened: ${account} (${openDate}). bean-check passed.`;
   } catch (err) {
     return `Error opening account: ${err instanceof Error ? err.message : String(err)}`;
   }
@@ -491,49 +617,261 @@ async function handleAddBalanceAssertion(
 }
 
 async function handleCategorizeTransactions(
+  input: Record<string, unknown>,
   workspace: WorkspaceConfig
 ): Promise<string> {
-  const { categorize } = await import("../import/categorizer.js");
-  const { query } = await import("../beancount/query.js");
+  const { extractTransactions } = await import("../beancount/parser.js");
   const { readFile } = await import("node:fs/promises");
-  const { join } = await import("node:path");
 
   try {
-    // Read staged transactions from the workspace staging file
-    const stagingPath = join(workspace.workspacePath, ".clawbooks", "staging.json");
-    let staged: Array<{ date: string; description: string; amount: number; currency: string }>;
-    try {
-      const raw = await readFile(stagingPath, "utf-8");
-      staged = JSON.parse(raw);
-    } catch {
-      return "No staged transactions found. Import a CSV first.";
-    }
+    const limit = (input.limit as number) ?? 50;
 
-    if (staged.length === 0) {
-      return "No uncategorized transactions in staging.";
-    }
+    // Read ledger and find uncategorized transactions
+    const ledgerContent = await readFile(workspace.ledgerPath, "utf-8");
+    const allTxns = extractTransactions(ledgerContent);
 
-    // Get existing accounts for context
-    const accountsResult = await query(
-      workspace.ledgerPath,
-      "SELECT DISTINCT account ORDER BY account"
+    const uncategorized = allTxns.filter((txn) =>
+      txn.postings.some(
+        (p) => p.account === "Expenses:Uncategorized" || p.account === "Income:Uncategorized",
+      ),
     );
-    const existingAccounts = accountsResult.rows.map((r) => r.account ?? r[accountsResult.columns[0]]);
 
-    const categorized = await categorize(staged, existingAccounts);
+    if (uncategorized.length === 0) {
+      return "No uncategorized transactions found in the ledger. All transactions are already categorized.";
+    }
 
-    const summary = categorized
-      .slice(0, 10)
-      .map((t) => `  ${t.date} | ${t.description} | ${t.amount} ${t.currency} -> ${t.account} (${Math.round(t.confidence * 100)}%)`)
-      .join("\n");
+    // Get existing accounts from all transactions (no bean-query dependency)
+    const accountSet = new Set<string>();
+    for (const txn of allTxns) {
+      for (const p of txn.postings) {
+        if (p.account !== "Expenses:Uncategorized" && p.account !== "Income:Uncategorized") {
+          accountSet.add(p.account);
+        }
+      }
+    }
+    // Also extract from open directives in the file
+    for (const match of ledgerContent.matchAll(/^\d{4}-\d{2}-\d{2}\s+open\s+(\S+)/gm)) {
+      if (match[1] !== "Expenses:Uncategorized" && match[1] !== "Income:Uncategorized") {
+        accountSet.add(match[1]);
+      }
+    }
+    const existingAccounts = [...accountSet].sort();
 
-    const moreMsg = categorized.length > 10
-      ? `\n  ... and ${categorized.length - 10} more`
+    const batch = uncategorized.slice(0, limit);
+
+    // Format with EXACT payee names so the agent uses them verbatim
+    const summary = batch.map((txn) => {
+      const uncatPosting = txn.postings.find(
+        (p) => p.account === "Expenses:Uncategorized" || p.account === "Income:Uncategorized",
+      );
+      const amount = uncatPosting?.amount ?? 0;
+      const currency = uncatPosting?.currency ?? "USD";
+      const currentAccount = uncatPosting?.account ?? "unknown";
+      return `  date=${txn.date} payee="${txn.payee ?? ""}" | ${amount} ${currency} | oldAccount=${currentAccount}`;
+    }).join("\n");
+
+    const moreMsg = uncategorized.length > limit
+      ? `\n\n... and ${uncategorized.length - limit} more.`
       : "";
 
-    return `Categorized ${categorized.length} of ${staged.length} transactions:\n${summary}${moreMsg}`;
+    return `Found ${uncategorized.length} uncategorized (showing ${batch.length}):\n\n${summary}${moreMsg}\n\nAccounts: ${existingAccounts.join(", ")}\n\nIMPORTANT: Use recategorize_transaction with the EXACT payee and date from above. Do NOT create new transactions. Open the new account first if it doesn't exist.`;
   } catch (err) {
-    return `Error categorizing transactions: ${err instanceof Error ? err.message : String(err)}`;
+    return `Error finding uncategorized transactions: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function handleRecategorizeTransaction(
+  input: Record<string, unknown>,
+  workspace: WorkspaceConfig,
+): Promise<string> {
+  const { readFile, writeFile } = await import("node:fs/promises");
+  const { validate } = await import("../beancount/validator.js");
+
+  const payee = input.payee as string;
+  const date = input.date as string;
+  const oldAccount = input.oldAccount as string;
+  const newAccount = input.newAccount as string;
+
+  // Validate new account name
+  const VALID_ACCOUNT_RE = /^(Assets|Liabilities|Equity|Income|Expenses)(:[A-Z][A-Za-z0-9-]*)+$/;
+  if (!VALID_ACCOUNT_RE.test(newAccount)) {
+    return `Invalid account name "${newAccount}". Beancount accounts: no spaces, CamelCase, colons as separators. Example: Income:PartnershipServices`;
+  }
+
+  try {
+    const content = await readFile(workspace.ledgerPath, "utf-8");
+    const lines = content.split("\n");
+
+    let found = false;
+    let inTargetTxn = false;
+    const recategorizedAt = new Date().toISOString();
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      // Match transaction header: YYYY-MM-DD * "payee" "narration" (case-insensitive payee)
+      if (line.startsWith(date) && line.toLowerCase().includes(`"${payee.toLowerCase()}"`)) {
+        inTargetTxn = true;
+        continue;
+      }
+
+      // Inside the target transaction, look for the old account posting
+      if (inTargetTxn) {
+        if (line.trim() === "" || (!line.startsWith(" ") && !line.startsWith("\t"))) {
+          // End of transaction block
+          inTargetTxn = false;
+          continue;
+        }
+
+        if (line.includes(oldAccount)) {
+          // Replace the account
+          lines[i] = line.replace(oldAccount, newAccount);
+          // Insert audit metadata after the posting line
+          const auditLines = [
+            `    recategorized-at: "${recategorizedAt}"`,
+            `    recategorized-by: "ai-agent"`,
+            `    previous-account: "${oldAccount}"`,
+          ];
+          lines.splice(i + 1, 0, ...auditLines);
+          found = true;
+          inTargetTxn = false; // done with this transaction
+        }
+      }
+    }
+
+    if (!found) {
+      return `No transaction found matching date=${date}, payee="${payee}" with account ${oldAccount}.`;
+    }
+
+    // Write back and validate — auto-revert if bean-check fails
+    const originalContent = content;
+    await writeFile(workspace.ledgerPath, lines.join("\n"), "utf-8");
+
+    const validation = await validate(workspace.ledgerPath);
+    if (!validation.valid) {
+      // Revert the change — don't leave the ledger broken
+      await writeFile(workspace.ledgerPath, originalContent, "utf-8");
+      return `REVERTED: bean-check failed after recategorizing ${oldAccount} → ${newAccount}. The ledger was restored. Errors: ${formatErrors(validation.errors).slice(0, 300)}. Make sure the target account exists (open it first) and the name is valid.`;
+    }
+
+    return `Recategorized: ${date} "${payee}" — changed ${oldAccount} → ${newAccount}. bean-check passed.`;
+  } catch (err) {
+    return `Error recategorizing: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function handleBatchRecategorize(
+  input: Record<string, unknown>,
+  workspace: WorkspaceConfig,
+): Promise<string> {
+  const { readFile, writeFile } = await import("node:fs/promises");
+  const { validate } = await import("../beancount/validator.js");
+  const { formatOpenAccount } = await import("../beancount/writer.js");
+
+  const changes = input.changes as Array<{
+    payee: string;
+    date: string;
+    oldAccount: string;
+    newAccount: string;
+  }>;
+
+  if (!changes?.length) {
+    return "No changes provided.";
+  }
+
+  const VALID_ACCOUNT_RE = /^(Assets|Liabilities|Equity|Income|Expenses)(:[A-Z][A-Za-z0-9-]*)+$/;
+
+  // Validate all new account names first
+  for (const c of changes) {
+    if (!VALID_ACCOUNT_RE.test(c.newAccount)) {
+      return `Invalid account name "${c.newAccount}". No spaces, CamelCase, colons as separators.`;
+    }
+  }
+
+  try {
+    const snapshot = await readFile(workspace.ledgerPath, "utf-8");
+    let content = snapshot;
+
+    // Collect unique new accounts that need to be opened
+    const newAccounts = [...new Set(changes.map((c) => c.newAccount))];
+    const earlyMatch = content.match(/^(\d{4}-\d{2}-\d{2})\s+open\s/m);
+    const openDate = earlyMatch?.[1] ?? "2020-01-01";
+
+    for (const acct of newAccounts) {
+      if (!content.includes(`open ${acct}`)) {
+        // Insert before first transaction
+        const lines = content.split("\n");
+        let insertIdx = lines.length;
+        for (let i = 0; i < lines.length; i++) {
+          if (/^\d{4}-\d{2}-\d{2}\s+\*/.test(lines[i])) {
+            insertIdx = i;
+            break;
+          }
+        }
+        lines.splice(insertIdx, 0, formatOpenAccount(acct, openDate), "");
+        content = lines.join("\n");
+      }
+    }
+
+    // Apply all recategorizations
+    const results: string[] = [];
+    const lines = content.split("\n");
+    const recategorizedAt = new Date().toISOString();
+
+    for (const change of changes) {
+      let found = false;
+      let inTargetTxn = false;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+
+        if (line.startsWith(change.date) && line.toLowerCase().includes(`"${change.payee.toLowerCase()}"`)) {
+          inTargetTxn = true;
+          continue;
+        }
+
+        if (inTargetTxn) {
+          if (line.trim() === "" || (!line.startsWith(" ") && !line.startsWith("\t"))) {
+            inTargetTxn = false;
+            continue;
+          }
+
+          if (line.includes(change.oldAccount)) {
+            lines[i] = line.replace(change.oldAccount, change.newAccount);
+            lines.splice(i + 1, 0,
+              `    recategorized-at: "${recategorizedAt}"`,
+              `    recategorized-by: "ai-agent"`,
+              `    previous-account: "${change.oldAccount}"`,
+            );
+            found = true;
+            inTargetTxn = false;
+            break;
+          }
+        }
+      }
+
+      if (found) {
+        results.push(`${change.date} "${change.payee}": ${change.oldAccount} → ${change.newAccount}`);
+      } else {
+        results.push(`${change.date} "${change.payee}": NOT FOUND`);
+      }
+    }
+
+    // Write and validate
+    await writeFile(workspace.ledgerPath, lines.join("\n"), "utf-8");
+    const validation = await validate(workspace.ledgerPath);
+
+    if (!validation.valid) {
+      await writeFile(workspace.ledgerPath, snapshot, "utf-8");
+      return `REVERTED: bean-check failed. ${formatErrors(validation.errors).slice(0, 300)}`;
+    }
+
+    const succeeded = results.filter((r) => !r.includes("NOT FOUND")).length;
+    const failed = results.filter((r) => r.includes("NOT FOUND")).length;
+
+    return `Batch recategorized ${succeeded}/${changes.length} transactions. bean-check passed.\n${results.join("\n")}${failed > 0 ? `\n\n${failed} not found — check payee/date.` : ""}`;
+  } catch (err) {
+    return `Error: ${err instanceof Error ? err.message : String(err)}`;
   }
 }
 
